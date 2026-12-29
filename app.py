@@ -29,7 +29,7 @@ def status_card(
     with column.container(border=True):
         st.caption(label, help=fix_help(steps))
         st.markdown(f"### {icon} {value}")
-        st.caption(detail or "\u00a0")  # keep cards the same height
+        st.caption(detail or "&nbsp;")  # keep cards the same height
 
 
 def local_ip_card(local_ip: str | None) -> tuple[str, str]:

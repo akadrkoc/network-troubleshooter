@@ -21,6 +21,18 @@ Recommendation:
 Check your DNS configuration. Try a public DNS server such as 1.1.1.1 or 8.8.8.8, and flush the DNS cache.
 ```
 
+## Screenshots
+
+Hovering over the **?** icon on a failed check shows how to fix it:
+
+![DNS failure with the fix steps open](docs/dns-failure.png)
+
+A healthy network:
+
+![All checks passed](docs/healthy.png)
+
+*The screenshots use sample data.*
+
 ## Features
 
 - Local IP address and network interface detection
@@ -29,6 +41,7 @@ Check your DNS configuration. Try a public DNS server such as 1.1.1.1 or 8.8.8.8
 - DNS resolution test
 - Latency measurement
 - Root cause detection with recommendations
+- Step-by-step fix instructions for failed checks in the web interface
 - Reports in TXT and JSON format
 - Command-line and Streamlit web interface
 - Works on macOS, Linux and Windows
@@ -58,6 +71,8 @@ streamlit run app.py
 ```
 
 Open http://localhost:8501 and click **Run Diagnostics**. The results are shown as status cards, followed by the detected problem and a recommendation. The report can be downloaded as TXT or JSON.
+
+Cards that need attention have a **?** icon. Hover over it to see the steps to fix the problem, including commands for Windows, macOS and Linux where needed. If a check fails only because of another problem, the box says which one to fix first.
 
 ### Command line
 
@@ -103,10 +118,11 @@ Because each layer depends on the one below it, the analyzer reports the **first
 ```
 network-troubleshooter/
 ├── diagnostics.py    # network checks
-├── analyzer.py       # root cause detection and recommendations
+├── analyzer.py       # root cause detection, recommendations and fix steps
 ├── report.py         # TXT / JSON reports
 ├── cli.py            # command-line interface
 ├── app.py            # Streamlit web interface
+├── docs/             # screenshots
 ├── reports/          # saved reports (not tracked by git)
 └── tests/            # pytest tests
 ```

@@ -7,18 +7,35 @@ from __future__ import annotations
 
 import streamlit as st
 
-from analyzer import ERROR, WARNING, analyze
+from analyzer import ERROR, GOOD_LATENCY_MS, HIGH_LATENCY_MS, WARNING, analyze, fix_steps
 from diagnostics import run_diagnostics
 from report import format_json, format_text
 
 st.set_page_config(page_title="Network Troubleshooter", page_icon="🌐", layout="wide")
 
 
-def status_card(column, label: str, icon: str, value: str, detail: str = "") -> None:
+def fix_help(steps: list[str] | None) -> str | None:
+    """Format fix steps as tooltip text. Healthy checks have no tooltip."""
+    if not steps:
+        return None
+    if len(steps) == 1:
+        return steps[0]
+    return "**How to fix**\n\n" + "\n".join(f"{i}. {step}" for i, step in enumerate(steps, 1))
+
+
+def status_card(
+    column, label: str, icon: str, value: str, detail: str = "", steps: list[str] | None = None
+) -> None:
     with column.container(border=True):
-        st.caption(label)
+        st.caption(label, help=fix_help(steps))
         st.markdown(f"### {icon} {value}")
         st.caption(detail or "\u00a0")  # keep cards the same height
+
+
+def local_ip_card(local_ip: str | None) -> tuple[str, str]:
+    # 169.254.x.x is self-assigned: the computer got no address from the router.
+    healthy = local_ip and not local_ip.startswith("169.254.")
+    return "✅" if healthy else "❌", local_ip or "None"
 
 
 def gateway_card(result) -> tuple[str, str]:
@@ -34,7 +51,7 @@ def gateway_card(result) -> tuple[str, str]:
 def latency_card(latency_ms: float | None) -> tuple[str, str]:
     if latency_ms is None:
         return "❌", "-"
-    icon = "✅" if latency_ms <= 50 else "⚠️" if latency_ms <= 150 else "❌"
+    icon = "✅" if latency_ms <= GOOD_LATENCY_MS else "⚠️" if latency_ms <= HIGH_LATENCY_MS else "❌"
     return icon, f"{latency_ms:.0f} ms"
 
 
@@ -55,21 +72,24 @@ result = st.session_state.result
 findings = st.session_state.findings
 
 # Status cards
+steps = fix_steps(result)
 cols = st.columns(5)
-status_card(cols[0], "Local IP", "✅" if result.local_ip else "❌", result.local_ip or "None", result.interface or "")
-status_card(cols[1], "Gateway", *gateway_card(result), result.gateway_ip or "")
+status_card(cols[0], "Local IP", *local_ip_card(result.local_ip), result.interface or "", steps.get("local_ip"))
+status_card(cols[1], "Gateway", *gateway_card(result), result.gateway_ip or "", steps.get("gateway"))
 status_card(
     cols[2], "Internet",
     "✅" if result.internet_reachable else "❌",
     "Connected" if result.internet_reachable else "Offline",
+    steps=steps.get("internet"),
 )
 status_card(
     cols[3], "DNS Resolution",
     "✅" if result.dns_ok else "❌",
     "OK" if result.dns_ok else "Failed",
     result.dns_resolved_ip or "",
+    steps.get("dns"),
 )
-status_card(cols[4], "Latency", *latency_card(result.latency_ms))
+status_card(cols[4], "Latency", *latency_card(result.latency_ms), steps=steps.get("latency"))
 
 # Problems and recommendations
 st.subheader("Result")
